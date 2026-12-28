@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全民英檢初級閱讀能力測驗 (GEPT Elementary Reading - TEST 01)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .print-break { break-inside: avoid; }
+    }
+    .custom-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased">
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl transition-all"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-sm font-extrabold tracking-wide text-white shadow-sm">
+          GEPT
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight text-slate-900 sm:text-lg">全民英檢初級閱讀能力測驗</h1>
+          <p class="text-xs text-slate-500">TEST 01 ・ 共 30 題 ・ 作答時間 35 分鐘</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs & Timer -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="timerBox" class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums text-slate-800">
+          <span class="text-indigo-600">⏱</span>
+          <span id="timerDisplay">35:00</span>
+        </div>
+
+        <nav class="inline-flex rounded-xl bg-slate-100 p-1" role="tablist">
+          <button id="tabBtnExam" onclick="requestTab('exam')" class="rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-indigo-600 shadow-sm transition">
+            學生測驗
+          </button>
+          <button id="tabBtnRecords" onclick="requestTab('records')" class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-900">
+            🔒 學生測驗紀錄
+          </button>
+          <button id="tabBtnTeacher" onclick="requestTab('teacher')" class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-900">
+            🔒 教師管理與匯入
+          </button>
+        </nav>
+
+        <button id="btnLockTeacher" onclick="lockTeacherMode()" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100">
+          🔒 重新鎖定教師區
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-7xl px-4 py-6">
+    <!-- ==================== 1. STUDENT EXAM VIEW ==================== -->
+    <section id="viewExam" class="space-y-6">
+      <!-- Exam Controls & Student Info -->
+      <div id="examInfoBar" class="no-print grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-12 md:items-end">
+        <div class="md:col-span-3">
+          <label for="studentName" class="mb-1 block text-xs font-bold text-slate-700">
+            學生姓名 <span class="text-rose-500">*</span>
+          </label>
+          <input id="studentName" type="text" placeholder="請輸入姓名（必填）" oninput="saveDraftMeta()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none" />
+        </div>
+        <div class="md:col-span-3">
+          <label for="studentClass" class="mb-1 block text-xs font-bold text-slate-700">班級 / 座號（選填）</label>
+          <input id="studentClass" type="text" placeholder="例如：105-12" oninput="saveDraftMeta()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2 md:col-span-6 md:justify-end">
+          <button id="btnStartPause" onclick="toggleTimer()" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+            開始計時
+          </button>
+          <button onclick="openConfirmResetDraft()" class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100">
+            重設作答
+          </button>
+          <button onclick="submitExam(false)" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
+            交卷並計分
+          </button>
+        </div>
+      </div>
+
+      <!-- Result Banner (shown after submission) -->
+      <div id="examResultPanel" class="hidden space-y-5"></div>
+
+      <!-- Active Exam Workspace -->
+      <div id="examWorkspace" class="space-y-5">
+        <!-- Part Filter Tabs & Progress -->
+        <div class="no-print flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2">
+            <button data-part="all" onclick="setPartFilter('all')" class="part-tab rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm">全部題目 (30)</button>
+            <button data-part="1" onclick="setPartFilter('1')" class="part-tab rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">第一部分：詞彙 (1-10)</button>
+            <button data-part="2" onclick="setPartFilter('2')" class="part-tab rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">第二部分：段落填空 (11-18)</button>
+            <button data-part="3" onclick="setPartFilter('3')" class="part-tab rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">第三部分：閱讀理解 (19-30)</button>
+          </div>
+          <div class="text-sm font-medium text-slate-600">
+            已作答：<span id="answeredCount" class="font-bold text-indigo-600">0</span> / <span id="totalCount">30</span>
+            ・ 標記：<span id="flaggedCount" class="font-bold text-amber-600">0</span>
+          </div>
+        </div>
+
+        <!-- Questions + Navigator Sidebar -->
+        <div class="grid gap-6 lg:grid-cols-12">
+          <div id="examQuestionsContainer" class="space-y-6 lg:col-span-9"></div>
+
+          <aside class="no-print lg:col-span-3">
+            <div class="sticky top-20 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <h2 class="mb-2 text-sm font-bold text-slate-800">題號導覽列</h2>
+              <div class="mb-3 flex flex-wrap gap-3 text-xs text-slate-500">
+                <span class="flex items-center gap-1"><i class="inline-block h-3 w-3 rounded bg-indigo-600"></i>已答</span>
+                <span class="flex items-center gap-1"><i class="inline-block h-3 w-3 rounded bg-amber-100 ring-2 ring-amber-400"></i>標記</span>
+                <span class="flex items-center gap-1"><i class="inline-block h-3 w-3 rounded border border-slate-300 bg-white"></i>未答</span>
+              </div>
+              <div id="questionNavigator" class="grid grid-cols-5 gap-2"></div>
+              <button onclick="submitExam(false)" class="mt-4 w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">
+                完成並交卷
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. STUDENT RECORDS DASHBOARD (PIN PROTECTED) ==================== -->
+    <section id="viewRecords" class="hidden space-y-6">
+      <!-- KPI Summary Cards -->
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">總交卷人數</div>
+          <div id="kpiTotal" class="mt-1 text-3xl font-extrabold text-slate-900">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">平均分數 (滿分 100)</div>
+          <div id="kpiAvg" class="mt-1 text-3xl font-extrabold text-indigo-600">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">最高分</div>
+          <div id="kpiMax" class="mt-1 text-3xl font-extrabold text-emerald-600">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">及格率 (≥ 80 分)</div>
+          <div id="kpiPassRate" class="mt-1 text-3xl font-extrabold text-amber-600">0%</div>
+        </div>
+      </div>
+
+      <!-- Records Toolbar & Table -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-1 flex-wrap items-center gap-2">
+            <h2 class="text-lg font-bold text-slate-900">學生測驗紀錄</h2>
+            <input id="recordSearch" type="text" placeholder="搜尋學生姓名或班級..." oninput="renderRecords()" class="w-full max-w-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportRecordsCSV()" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700">
+              📥 匯出 CSV (Excel)
+            </button>
+            <button onclick="openConfirmClearRecords()" class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100">
+              清除所有紀錄
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase text-slate-600">
+                <th class="px-4 py-3">交卷時間</th>
+                <th class="px-4 py-3">姓名</th>
+                <th class="px-4 py-3">班級 / 座號</th>
+                <th class="px-4 py-3">分數 (100)</th>
+                <th class="px-4 py-3">答對題數</th>
+                <th class="px-4 py-3">作答耗時</th>
+                <th class="px-4 py-3 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div id="recordsEmpty" class="hidden py-10 text-center text-sm text-slate-500">
+          目前尚無符合條件的學生測驗紀錄。
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. TEACHER PANEL & IMPORT (PIN PROTECTED) ==================== -->
+    <section id="viewTeacher" class="hidden space-y-6">
+      <!-- Settings Row -->
+      <div class="grid gap-6 lg:grid-cols-2">
+        <!-- Security & Review Toggle -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+          <h2 class="text-lg font-bold text-slate-900">測驗與安全設定</h2>
+
+          <div class="flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div>
+              <div class="text-sm font-bold text-slate-900">學生交卷後是否顯示逐題正確答案與詳解</div>
+              <p class="mt-1 text-xs text-slate-500">
+                預設關閉（僅顯示分數與答對題數），避免課堂測驗中學生立即互相對答案。
+              </p>
+            </div>
+            <label class="relative inline-flex cursor-pointer items-center shrink-0">
+              <input id="toggleShowAnswers" type="checkbox" onchange="saveShowAnswersSetting()" class="peer sr-only" />
+              <div class="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-indigo-600 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="mb-2 text-sm font-bold text-slate-900">變更教師 PIN 碼</div>
+            <div class="flex flex-wrap gap-2">
+              <input id="newPinInput" type="password" placeholder="輸入新 PIN 碼（至少 4 碼）" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+              <button onclick="changeTeacherPin()" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+                更新 PIN 碼
+              </button>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-500">預設 PIN 碼為 <code class="rounded bg-slate-200 px-1.5 py-0.5 font-mono">1234</code>（儲存在本機瀏覽器 localStorage）。</p>
+          </div>
+
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+            <div class="mb-1 text-sm font-bold text-slate-900">Google 試算表自動回傳網址</div>
+            <p class="break-all font-mono text-xs text-slate-600" id="sheetEndpointText"></p>
+            <button onclick="testSheetConnection()" class="mt-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
+              測試連線（送出測試紀錄）
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Bank Import/Export -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+          <h2 class="text-lg font-bold text-slate-900">題庫匯入與匯出 (JSON)</h2>
+          <p class="text-sm text-slate-500">
+            可將目前題庫匯出成 JSON 備份，或匯入其他回次的題庫 JSON 檔；隨時可一鍵還原內建 TEST 01。
+          </p>
+          <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+            <label class="mb-2 block text-xs font-bold text-slate-700">匯入 JSON 題庫檔</label>
+            <input type="file" accept=".json" onchange="handleImportJSON(event)" class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-indigo-700" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportQuestionsJSON()" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+              📤 匯出目前題庫 JSON
+            </button>
+            <button onclick="openConfirmResetBank()" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">
+              還原預設 TEST 01
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Answer Key Editor -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">解答設定 (Answer Key — 30 題)</h2>
+            <p class="text-xs text-slate-500">點擊選項即可即時儲存正確答案，計分與紀錄明細將立即同步。</p>
+          </div>
+        </div>
+        <div id="answerKeyEditorGrid" class="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- PIN Modal -->
+  <div id="pinModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-2xl">
+      <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-2xl">🔒</div>
+      <h3 class="text-lg font-bold text-slate-900">教師權限驗證</h3>
+      <p class="mt-1 text-xs text-slate-500">請輸入教師 PIN 碼以存取管理與紀錄頁面</p>
+      <input id="pinInput" type="password" placeholder="請輸入 PIN 碼" onkeydown="if(event.key==='Enter') verifyPin()" class="mt-4 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-center text-base tracking-widest focus:border-indigo-500 focus:bg-white focus:outline-none" />
+      <p id="pinError" class="mt-2 hidden text-xs font-semibold text-rose-600">PIN 碼錯誤，請重新輸入。</p>
+      <div class="mt-5 flex gap-2">
+        <button onclick="closePinModal()" class="flex-1 rounded-xl border border-slate-300 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100">取消</button>
+        <button onclick="verifyPin()" class="flex-1 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">確認解鎖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Record Detail Modal -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <div>
+          <h3 id="detailModalTitle" class="text-lg font-bold text-slate-900">作答明細</h3>
+          <p id="detailModalSub" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeDetailModal()" class="rounded-lg px-2.5 py-1 text-slate-500 hover:bg-slate-100">✕</button>
+      </div>
+      <div id="detailModalBody" class="custom-scroll overflow-y-auto p-6 space-y-2.5"></div>
+      <div class="flex justify-end border-t border-slate-200 px-6 py-3">
+        <button onclick="closeDetailModal()" class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Confirm Modal (No alert/confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+      <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">請確認</h3>
+      <p id="confirmMessage" class="mt-2 text-sm text-slate-600"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">取消</button>
+        <button id="confirmActionBtn" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">確認執行</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== GOOGLE SHEETS WEBHOOK ====================
+    const GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzlISI6HyKNpkfYpLiM6YbFuPpeZxD09uXI6SLQVPEyfFnqRu89l_47JIV6LrJn7PIt/exec";
+
+    // ==================== BUILT-IN TEST 01 (30 QUESTIONS + VERIFIED ANSWER KEY) ====================
+    const DEFAULT_QUESTIONS = [
+      // Part 1: Vocabulary (1-10)
+      { id: 1, part: 1, passageGroup: null, passageTitle: '', passage: '', question: "Don't go out on a typhoon day. ______ home is better.", options: { A: 'Stay', B: 'Staying', C: 'To stay', D: 'Stayed' }, answer: 'B', explanation: '動名詞片語 Staying home 作主詞，表示「待在家裡比較好」。' },
+      { id: 2, part: 1, passageGroup: null, passageTitle: '', passage: '', question: 'I like to listen to some ______ when I take a shower.', options: { A: 'activity', B: 'building', C: 'music', D: 'calendar' }, answer: 'C', explanation: '洗澡時聽音樂，固定搭配 listen to music。' },
+      { id: 3, part: 1, passageGroup: null, passageTitle: '', passage: '', question: 'Julia was rushed to hospital after she had a car ______.', options: { A: 'problem', B: 'society', C: 'question', D: 'accident' }, answer: 'D', explanation: 'car accident 指「車禍」。' },
+      { id: 4, part: 1, passageGroup: null, passageTitle: '', passage: '', question: "It's an ice cube. I can feel the ______ over my head.", options: { A: 'heat', B: 'goal', C: 'coldness', D: 'warm' }, answer: 'C', explanation: '冰塊帶來的是「寒意」，且空格前有 the，需填入名詞 coldness。' },
+      { id: 5, part: 1, passageGroup: null, passageTitle: '', passage: '', question: 'She ______ a diary in English to practice her writing ability.', options: { A: 'writes', B: 'keeps', C: 'holds', D: 'draws' }, answer: 'B', explanation: 'keep a diary 為常見固定搭配，意為「寫日記」。' },
+      { id: 6, part: 1, passageGroup: null, passageTitle: '', passage: '', question: 'My son is ______ a helpful kid that everyone in the class likes him.', options: { A: 'what', B: 'so', C: 'such', D: 'some' }, answer: 'C', explanation: '句型 such + a/an + 形容詞 + 單數可數名詞 + that... 表示「如此……以致於」。' },
+      { id: 7, part: 1, passageGroup: null, passageTitle: '', passage: '', question: "David can do the job by ______. He said he won't need help.", options: { A: 'himself', B: 'herself', C: 'themselves', D: 'myself' }, answer: 'A', explanation: '主詞為 David（單數男性），反身代名詞為 himself（靠他自己）。' },
+      { id: 8, part: 1, passageGroup: null, passageTitle: '', passage: '', question: 'Mother has ______ housework to do every day.', options: { A: 'many', B: 'several', C: 'a lot of', D: 'few' }, answer: 'C', explanation: 'housework 為不可數名詞，選項中只有 a lot of 可修飾不可數名詞。' },
+      { id: 9, part: 1, passageGroup: null, passageTitle: '', passage: '', question: "I'm about to get off at the next exit, and ______ be there very soon.", options: { A: 'would', B: 'will', C: "won't", D: 'are going to' }, answer: 'B', explanation: '主詞為 I 且表達「很快就會到」，使用助動詞 will。' },
+      { id: 10, part: 1, passageGroup: null, passageTitle: '', passage: '', question: 'There are beautiful flowers and trees on ______ sides of the road.', options: { A: 'each', B: 'both', C: 'all', D: 'three' }, answer: 'B', explanation: '道路有兩側，且 sides 為複數，故選 both。' },
+
+      // Part 2: Cloze Passage 1 (11-14)
+      ...[
+        { id: 11, options: { A: 'can', B: "can't", C: 'could', D: "couldn't" }, answer: 'D', explanation: '全文為過去式，轉折詞 but 表示找不到手電筒，選 couldn\'t。' },
+        { id: 12, options: { A: 'light', B: 'dark', C: 'noise', D: 'cold' }, answer: 'B', explanation: '停電後一片漆黑，小女孩害怕的是黑暗（dark）。' },
+        { id: 13, options: { A: 'Mary tried to sing a song to her daughter', B: 'the thunder was heard from the sky', C: 'luckily, nobody got hurt', D: 'the rain stopped suddenly' }, answer: 'B', explanation: '後文提到女兒又大哭，代表發生了令人害怕的聲響，即打雷（the thunder was heard from the sky）。' },
+        { id: 14, options: { A: 'to get', B: 'get', C: 'getting', D: 'got' }, answer: 'A', explanation: 'It was time to + 原形動詞，表示「該做某事的時間到了」。' },
+      ].map((q) => ({
+        id: q.id,
+        part: 2,
+        passageGroup: 'cloze-1',
+        passageTitle: 'Questions 11-14 (Power Failure)',
+        passage: `Mary was doing the dishes when there was a power failure. She had to find a flashlight, but she (11) ______ . What's worse, she had to comfort her little daughter, who was then screaming terribly because she was afraid of the (12) ______ . After Mary spent much effort making her daughter fall asleep, and when she was ready to go to bed, an ambulance rushed near and woke the little girl up. Then, (13) ______ so her daughter cried loudly again, when it was already 4:30 A.M. And of course, she had to calm down her baby again, and this took her almost an hour. Then at 6:00 A.M., her alarm clock went off; it was time (14) ______ up and go to work.\n\n[註] power failure 停電`,
+        question: `請選出最適合填入第 (${q.id}) 題空格的選項：`,
+        options: q.options,
+        answer: q.answer,
+        explanation: q.explanation,
+      })),
+
+      // Part 2: Cloze Passage 2 (15-18)
+      ...[
+        { id: 15, options: { A: 'show', B: 'showed', C: 'shows', D: 'has showed' }, answer: 'B', explanation: '描述數十年前（Dozens of years ago）的過去狀況，使用過去式 showed。' },
+        { id: 16, options: { A: 'for', B: 'from', C: 'with', D: 'without' }, answer: 'C', explanation: '介系詞 with 表示「擁有、具備（公車服務）」。' },
+        { id: 17, options: { A: 'To get a street map of your city should not be too difficult.', B: 'You can also choose to use a cellphone.', C: "There's actually no way to find a useful map.", D: 'Or else, you can ask for directions from local people.' }, answer: 'D', explanation: '承接街道地圖並延伸至問路的方式：或者你也可以向當地人問路。' },
+        { id: 18, options: { A: 'where', B: 'what', C: 'how', D: 'whether' }, answer: 'A', explanation: '後面列舉加油站、遊客中心或書店等地點，故疑問詞用 where（在哪裡）。' },
+      ].map((q) => ({
+        id: q.id,
+        part: 2,
+        passageGroup: 'cloze-2',
+        passageTitle: 'Questions 15-18 (Maps of Our Towns)',
+        passage: `Dozens of years ago, we could find many different kinds of maps of our towns. For example, there were some maps which (15) ______ all the electrical lines in your town. If you had lived in a city (16) ______ bus service, you could have found a map of bus routes. Besides, there were also street maps that might be more useful to you. (17) ______ If you do not know (18) ______ to find street maps, you might try gas stations, visitor centers, or bookstores.`,
+        question: `請選出最適合填入第 (${q.id}) 題空格的選項：`,
+        options: q.options,
+        answer: q.answer,
+        explanation: q.explanation,
+      })),
+
+      // Part 3: Reading Comprehension Passage 1 (19-21)
+      ...[
+        { id: 19, question: 'What is the email aimed at?', options: { A: 'Telling members about some good news', B: 'Inviting people to join', C: 'Reminding members of an important event', D: 'Sharing a fantastic experience' }, answer: 'B', explanation: '信件主旨在邀請收件人加入 Fashion Shop 開設網路商店。' },
+        { id: 20, question: 'What does "a limited time" mean in the email?', options: { A: 'There will be no free trial seven days from now.', B: 'There will be free trial from now until August 31.', C: 'New members can enjoy 7 additional days of membership.', D: 'New members need to type in their credit card numbers after seven days of free trial.' }, answer: 'B', explanation: '信件日期為 8 月 1 日，網頁註明在「本月底前」開始 7 天免費試用，即到 8 月 31 日止。' },
+        { id: 21, question: 'How much should a new member need to pay at first?', options: { A: '$5', B: '$10', C: '$15', D: '$20' }, answer: 'C', explanation: '每月費用 $5，特別說明需先繳交三個月會費，故 $5 × 3 = $15。' },
+      ].map((q) => ({
+        id: q.id,
+        part: 3,
+        passageGroup: 'rc-1',
+        passageTitle: 'Questions 19-21 (Fashion Shop)',
+        passage: `【Email】\nFrom: Service@fashionsop.com.tw\nTo: Undisclosed-Recipient\nSubject: Try Fashion Shop\nDate: August 1\n\nTo whom it may concern,\nFashion Shop tells you how easy it is to start your own business. Maybe you want to sell fashionable goods such as hats, dresses, pants, watches, rings, etc. You're able to make it just by joining us in about one minute, and it takes no more than 10 minutes to open your online store.\nOnly $5 per month, and free for a limited time!\nClick the button below to have a fantastic experience!\n[Join Now]\nPlease e-mail us at Service@fashionsop.com.tw for any more questions.\nSincerely, Customer Service\n\n【Registration Page: www.fashionshop.com/register】\nTry Fashion Shop for Free\nStart a 7-day free trial before the end of this month to begin doing business with customers around the world right now! You need to pay by credit card.\n\nSPECIAL NOTE:\n1. A new member needs to first pay a three-month membership fee before his/her new store can be opened.\n2. Refund is available and please contact us at 5523-21688 if you do not want to continue to use within the 7 days of trial.`,
+        question: q.question,
+        options: q.options,
+        answer: q.answer,
+        explanation: q.explanation,
+      })),
+
+      // Part 3: Reading Comprehension Passage 2 (22-24)
+      ...[
+        { id: 22, question: "What is the purpose of David's email?", options: { A: 'To accept an invitation', B: 'To offer advice', C: 'To tell about a recent life event', D: 'To make a future plan' }, answer: 'C', explanation: 'David 分享中秋節沒烤肉、改與妻子到餐廳慶生的近期生活事件。' },
+        { id: 23, question: 'Why did the couple go out for dinner?', options: { A: 'To talk about looking for a babysitter', B: "To celebrate their kids' birthday", C: 'Because there was a new restaurant nearby', D: 'Because it was a special day' }, answer: 'D', explanation: '文中寫到 "to celebrate such a special day"，因為當天正好是妻子的生日。' },
+        { id: 24, question: 'What did the couple NOT order in the restaurant?', options: { A: 'steak', B: 'chicken cutlet', C: 'drinks', D: 'salad' }, answer: 'D', explanation: '牛排、雞排與飲料（啤酒、香檳）都是點的，沙拉是餐點附贈（came with a salad）。' },
+      ].map((q) => ({
+        id: q.id,
+        part: 3,
+        passageGroup: 'rc-2',
+        passageTitle: 'Questions 22-24 (Mid-Autumn Festival)',
+        passage: `From: david_chang@yourmail.com\nTo: john_hsu@yourmail.com\nSubject: Re: Mid-Autumn Festival Activity\n\nDear John,\nI hope you have enjoyed your BBQ party during the Mid-Autumn Festival holidays. We did not have a BBQ party, though, because our balcony is too small to do that activity, and I couldn't find another good place.\nBy the way, the Moon Festival this year happened to be the birthday of my wife, Mary. We went out for dinner together. We decided to go out to a restaurant to celebrate such a special day. I had booked a table. After we arrived at the restaurant, I ordered a steak and a bottle of beer. Mary ordered a chicken cutlet and a glass of champagne. Each meal came with a salad. The food was delicious!\nWish you all the best and look forward to see you soon.\nDavid`,
+        question: q.question,
+        options: q.options,
+        answer: q.answer,
+        explanation: q.explanation,
+      })),
+
+      // Part 3: Reading Comprehension Passage 3 (25-27)
+      ...[
+        { id: 25, question: 'What is the story mainly about?', options: { A: 'An old man and his wife', B: 'A friendly doctor', C: 'A chess lover', D: 'An old man of bad memory' }, answer: 'D', explanation: '整篇故事都圍繞在 Andy 非常健忘（bad memory）的趣事。' },
+        { id: 26, question: 'When did Andy get married?', options: { A: 'Thirty years ago', B: 'Twenty years ago', C: 'At the age of twenty', D: 'When he was forty' }, answer: 'B', explanation: '結婚時妻子 20 歲，如今妻子 40 歲，可知距離結婚過了 20 年。' },
+        { id: 27, question: 'Which of the following is correct?', options: { A: "Andy's wife is ten years younger than him.", B: 'Andy is twenty years older than his wife.', C: 'Andy is twice thirty now.', D: "Andy's wife was forty when they got married." }, answer: 'A', explanation: '結婚時 Andy 30 歲、妻子 20 歲，因此妻子比他小 10 歲。' },
+      ].map((q) => ({
+        id: q.id,
+        part: 3,
+        passageGroup: 'rc-3',
+        passageTitle: 'Questions 25-27 (Andy)',
+        passage: `Andy was a single old man but he led a happy life. Every day there were many friends visiting his place. They would drink some tea and chat, or play chess the whole afternoon. One thing is, he was very forgetful. For example, he often forgot which piece he had moved.\n\nOne day, he was hit by a flying ball when he went out to go jogging around a park. He did not know where it came from. He felt a headache the following day, so he decided to see a doctor. In a small hospital, the doctor asked him, "How old are you?" Andy replied, "I can't remember, Dr. Wang. But let me try to think." After a few minutes, he said, "I remember now, doctor! When I got married, I was thirty years old, and my wife was twenty. Now my wife is forty, and that is twice twenty. So I am twice thirty. I am sixty years old now, am I?"\n\nThe doctor gave him a smile and asked him, "Where's your wife? Didn't she come here with you?" Andy said, "Oh, Dr. Wang. I forgot my wife had died last year."`,
+        question: q.question,
+        options: q.options,
+        answer: q.answer,
+        explanation: q.explanation,
+      })),
+
+      // Part 3: Reading Comprehension Passage 4 (28-30)
+      ...[
+        { id: 28, question: 'How many children do the couple have?', options: { A: 'Two', B: 'Three', C: 'Four', D: 'Five' }, answer: 'C', explanation: '四個孩子分別是 David、Sandy、Mary 與大兒子 Kevin。' },
+        { id: 29, question: 'What did the family NOT do?', options: { A: 'Pack boxes', B: 'Clean the floors', C: 'Move the refrigerator', D: 'Drive to their new place' }, answer: 'C', explanation: '大型家具如冰箱是由花 NT$8,000 請來的搬家工人負責搬運的。' },
+        { id: 30, question: 'What does the first word "big" in the first paragraph mean?', options: { A: 'Large', B: 'Heavy', C: 'Busy', D: 'Important' }, answer: 'D', explanation: 'a big day 在此語境中意為「重要的一天」（important）。' },
+      ].map((q) => ({
+        id: q.id,
+        part: 3,
+        passageGroup: 'rc-4',
+        passageTitle: 'Questions 28-30 (The Wang Family)',
+        passage: `The Wang family was very busy last Saturday. For them, it was a big day, because a wholly new living environment was awaiting them. Before the big truck arrived on 3:00 p.m., they had to put all things into boxes, such as clothes, toys, books, photo albums and other items they did not want to throw away. Besides, they needed to clear and clean all the floors and take away, or throw away all the old food out of the kitchen.\n\nOf course, they did not have to move large furniture on their own. Mr. Wang spent NT$8,000 hiring movers to do that. When the truck arrived, two men got out and moved the washing machine, the refrigerator, the clothes closet, the beds and other large furniture onto the truck. And then, they carefully carried all the boxes out and place them in the back of the truck.\n\nAt last, Mr. Wang got into the truck with his son David, while Mrs. Wang drove a car with Sandy and Mary. Kevin, aged 16 and their oldest son, was already in the new apartment waiting for them.`,
+        question: q.question,
+        options: q.options,
+        answer: q.answer,
+        explanation: q.explanation,
+      })),
+    ];
+
+    // ==================== STORAGE KEYS & STATE ====================
+    const KEYS = {
+      QUESTIONS: 'gept_v2_questions',
+      RECORDS: 'gept_v2_records',
+      DRAFT: 'gept_v2_draft',
+      SETTINGS: 'gept_v2_settings',
+    };
+
+    const EXAM_DURATION_SEC = 35 * 60;
+
+    let questions = loadJSON(KEYS.QUESTIONS, null) || structuredClone(DEFAULT_QUESTIONS);
+    let records = loadJSON(KEYS.RECORDS, []);
+    let settings = loadJSON(KEYS.SETTINGS, { pin: '1234', showAnswersAfterSubmit: false });
+    let draft = loadJSON(KEYS.DRAFT, {
+      studentName: '',
+      studentClass: '',
+      answers: {},
+      flagged: {},
+      secondsLeft: EXAM_DURATION_SEC,
+      submitted: false,
+      lastRecord: null,
+      sheetSyncStatus: 'idle',
+    });
+
+    let isTeacherUnlocked = false;
+    let pendingTab = null;
+    let currentPartFilter = 'all';
+    let timerInterval = null;
+    let timerRunning = false;
+    let confirmCallback = null;
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        console.error('Storage error:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==================== GOOGLE SHEETS SYNC ====================
+    async function sendScoreToGoogleSheet(record) {
+      if (!GOOGLE_SHEET_API_URL) {
+        return { ok: false, reason: 'missing_url' };
+      }
+      try {
+        await fetch(GOOGLE_SHEET_API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            timestamp: record.timestamp,
+            studentName: record.name,
+            studentClass: record.studentClass,
+            score: record.score,
+            correctCount: record.correct,
+            totalQuestions: record.total,
+            durationSeconds: record.timeUsedSec,
+            answers: record.answers,
+          }),
+        });
+        return { ok: true };
+      } catch (err) {
+        console.warn('Google Sheet sync failed:', err);
+        return { ok: false, reason: 'network_error' };
+      }
+    }
+
+    async function testSheetConnection() {
+      showToast('正在送出測試連線資料...');
+      const res = await sendScoreToGoogleSheet({
+        timestamp: new Date().toLocaleString('zh-TW'),
+        name: '【系統測試】連線檢查',
+        studentClass: 'TEST',
+        score: 100,
+        correct: 30,
+        total: 30,
+        timeUsedSec: 0,
+        answers: {},
+      });
+      showToast(res.ok ? '已送出測試資料至 Google 試算表，請前往確認！' : '連線失敗，請檢查網址與網路。');
+    }
+
+    async function syncLastRecordToSheet() {
+      const rec = draft.lastRecord;
+      if (!rec) return;
+      draft.sheetSyncStatus = 'syncing';
+      saveJSON(KEYS.DRAFT, draft);
+      renderExamResultView();
+
+      const res = await sendScoreToGoogleSheet(rec);
+      draft.sheetSyncStatus = res.ok ? 'synced' : 'failed';
+      saveJSON(KEYS.DRAFT, draft);
+      renderExamResultView();
+      showToast(res.ok ? '已重新送出成績至 Google 試算表' : '同步失敗，紀錄仍已保留於本機');
+    }
+
+    // ==================== PIN GATE & TABS ====================
+    function requestTab(tabName) {
+      if (tabName === 'exam') {
+        showTab('exam');
+        return;
+      }
+      if (!isTeacherUnlocked) {
+        pendingTab = tabName;
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinError').classList.add('hidden');
+        document.getElementById('pinModal').classList.remove('hidden');
+        document.getElementById('pinModal').classList.add('flex');
+        setTimeout(() => document.getElementById('pinInput').focus(), 50);
+        return;
+      }
+      showTab(tabName);
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').classList.add('hidden');
+      document.getElementById('pinModal').classList.remove('flex');
+      pendingTab = null;
+    }
+
+    function verifyPin() {
+      const input = document.getElementById('pinInput').value.trim();
+      if (input === String(settings.pin)) {
+        isTeacherUnlocked = true;
+        document.getElementById('btnLockTeacher').classList.remove('hidden');
+        const target = pendingTab || 'records';
+        closePinModal();
+        showTab(target);
+        showToast('教師權限已解鎖');
+      } else {
+        document.getElementById('pinError').classList.remove('hidden');
+      }
+    }
+
+    function lockTeacherMode() {
+      isTeacherUnlocked = false;
+      document.getElementById('btnLockTeacher').classList.add('hidden');
+      showTab('exam');
+      showToast('已重新鎖定教師區');
+    }
+
+    function showTab(tabName) {
+      ['exam', 'records', 'teacher'].forEach((name) => {
+        const cap = name[0].toUpperCase() + name.slice(1);
+        document.getElementById(`view${cap}`).classList.toggle('hidden', name !== tabName);
+        const btn = document.getElementById(`tabBtn${cap}`);
+        if (name === tabName) {
+          btn.className = 'rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-indigo-600 shadow-sm transition';
+        } else {
+          btn.className = 'rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-900';
+        }
+      });
+      if (tabName === 'records') renderRecords();
+      if (tabName === 'teacher') renderTeacherPanel();
+    }
+
+    // ==================== TIMER ====================
+    function formatTime(sec) {
+      const s = Math.max(0, sec);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      document.getElementById('timerDisplay').textContent = formatTime(draft.secondsLeft);
+      const box = document.getElementById('timerBox');
+      box.classList.toggle('border-rose-400', draft.secondsLeft <= 300);
+      box.classList.toggle('text-rose-600', draft.secondsLeft <= 300);
+      document.getElementById('btnStartPause').textContent = timerRunning ? '暫停計時' : '開始計時';
+    }
+
+    function toggleTimer() {
+      if (draft.submitted) return;
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+      } else {
+        timerRunning = true;
+        timerInterval = setInterval(() => {
+          draft.secondsLeft -= 1;
+          saveJSON(KEYS.DRAFT, draft);
+          updateTimerUI();
+          if (draft.secondsLeft <= 0) {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            submitExam(true);
+          }
+        }, 1000);
+      }
+      updateTimerUI();
+    }
+
+    // ==================== STUDENT EXAM ====================
+    function saveDraftMeta() {
+      draft.studentName = document.getElementById('studentName').value;
+      draft.studentClass = document.getElementById('studentClass').value;
+      saveJSON(KEYS.DRAFT, draft);
+    }
+
+    function setPartFilter(part) {
+      currentPartFilter = part;
+      document.querySelectorAll('.part-tab').forEach((btn) => {
+        const active = btn.dataset.part === part;
+        btn.className = active
+          ? 'part-tab rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm'
+          : 'part-tab rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50';
+      });
+      renderExamQuestions();
+    }
+
+    function selectOption(qid, opt) {
+      if (draft.submitted) return;
+      draft.answers[qid] = opt;
+      saveJSON(KEYS.DRAFT, draft);
+      renderExamQuestions();
+      updateNavigator();
+    }
+
+    function toggleFlag(qid) {
+      if (draft.submitted) return;
+      draft.flagged[qid] = !draft.flagged[qid];
+      saveJSON(KEYS.DRAFT, draft);
+      renderExamQuestions();
+      updateNavigator();
+    }
+
+    function scrollToQuestion(qid) {
+      const el = document.getElementById(`qcard-${qid}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function updateNavigator() {
+      const total = questions.length;
+      const answered = questions.filter((q) => Boolean(draft.answers[q.id])).length;
+      const flagged = questions.filter((q) => Boolean(draft.flagged[q.id])).length;
+      document.getElementById('answeredCount').textContent = answered;
+      document.getElementById('totalCount').textContent = total;
+      document.getElementById('flaggedCount').textContent = flagged;
+
+      document.getElementById('questionNavigator').innerHTML = questions.map((q) => {
+        const isAns = Boolean(draft.answers[q.id]);
+        const isFlag = Boolean(draft.flagged[q.id]);
+        let cls = 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50';
+        if (isAns) cls = 'border-indigo-600 bg-indigo-600 text-white';
+        if (isFlag) cls += ' ring-2 ring-amber-400';
+        return `<button onclick="scrollToQuestion(${q.id})" class="h-9 rounded-lg border text-xs font-bold transition ${cls}">${q.id}</button>`;
+      }).join('');
+    }
+
+    function renderExamQuestions() {
+      const container = document.getElementById('examQuestionsContainer');
+      const filtered = currentPartFilter === 'all'
+        ? questions
+        : questions.filter((q) => String(q.part) === currentPartFilter);
+
+      const blocks = [];
+      let i = 0;
+      while (i < filtered.length) {
+        const q = filtered[i];
+        if (q.passageGroup) {
+          const group = [q];
+          while (i + 1 < filtered.length && filtered[i + 1].passageGroup === q.passageGroup) {
+            i++;
+            group.push(filtered[i]);
+          }
+          blocks.push({ type: 'passage', group });
+        } else {
+          blocks.push({ type: 'single', q });
+        }
+        i++;
+      }
+
+      container.innerHTML = blocks.map((block) => {
+        if (block.type === 'single') return renderQuestionCard(block.q, false);
+        const first = block.group[0];
+        return `
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-5">
+            <div class="grid gap-5 lg:grid-cols-12">
+              <div class="custom-scroll max-h-[540px] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 lg:col-span-6">
+                <div class="mb-2 inline-block rounded-md bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
+                  ${escapeHtml(first.passageTitle || `Part ${first.part} Passage`)}
+                </div>
+                <div class="whitespace-pre-line text-sm leading-relaxed text-slate-800">${escapeHtml(first.passage)}</div>
+              </div>
+              <div class="space-y-4 lg:col-span-6">
+                ${block.group.map((q) => renderQuestionCard(q, true)).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateNavigator();
+    }
+
+    function renderQuestionCard(q, compact) {
+      const selected = draft.answers[q.id] || '';
+      const flagged = Boolean(draft.flagged[q.id]);
+      const partLabel = q.part === 1 ? '詞彙' : q.part === 2 ? '段落填空' : '閱讀理解';
+      return `
+        <div id="qcard-${q.id}" class="rounded-2xl border border-slate-200 bg-white ${compact ? 'p-4' : 'p-5 shadow-sm'}">
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">${q.id}</span>
+              <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">第 ${q.part} 部分・${partLabel}</span>
+            </div>
+            <button onclick="toggleFlag(${q.id})" class="rounded-lg border px-2.5 py-1 text-xs font-medium transition ${flagged ? 'border-amber-400 bg-amber-50 text-amber-700' : 'border-slate-200 text-slate-500 hover:bg-slate-50'}">
+              ${flagged ? '★ 已標記' : '☆ 標記'}
+            </button>
+          </div>
+          <p class="mb-4 text-sm font-medium leading-relaxed text-slate-900 sm:text-base">${escapeHtml(q.question)}</p>
+          <div class="grid gap-2 sm:grid-cols-2">
+            ${['A', 'B', 'C', 'D'].map((opt) => {
+              const active = selected === opt;
+              return `
+                <button onclick="selectOption(${q.id}, '${opt}')" class="flex items-start gap-2.5 rounded-xl border p-3 text-left text-sm transition ${active ? 'border-indigo-600 bg-indigo-50 text-indigo-950 ring-1 ring-indigo-600' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'}">
+                  <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-400 text-slate-600'}">${opt}</span>
+                  <span class="leading-snug">${escapeHtml(q.options[opt] || '')}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    async function submitExam(auto = false) {
+      const name = document.getElementById('studentName').value.trim();
+      if (!name && !auto) {
+        document.getElementById('studentName').focus();
+        showToast('請先填寫「學生姓名」再交卷！');
+        return;
+      }
+
+      clearInterval(timerInterval);
+      timerRunning = false;
+      updateTimerUI();
+
+      const total = questions.length;
+      let correct = 0;
+      const ansSnapshot = {};
+      questions.forEach((q) => {
+        const ua = draft.answers[q.id] || '';
+        ansSnapshot[q.id] = ua;
+        if (ua && ua === (q.answer || '').toUpperCase()) correct += 1;
+      });
+
+      const score100 = total ? Math.round((correct / total) * 100) : 0;
+      const timeUsedSec = Math.max(0, EXAM_DURATION_SEC - draft.secondsLeft);
+
+      const record = {
+        id: 'rec_' + Date.now(),
+        timestamp: new Date().toLocaleString('zh-TW'),
+        name: name || '未填寫姓名 (逾時自動交卷)',
+        studentClass: document.getElementById('studentClass').value.trim() || '-',
+        score: score100,
+        correct,
+        total,
+        timeUsedSec,
+        answers: ansSnapshot,
+      };
+
+      records.unshift(record);
+      saveJSON(KEYS.RECORDS, records);
+
+      draft.submitted = true;
+      draft.lastRecord = record;
+      draft.sheetSyncStatus = 'syncing';
+      saveJSON(KEYS.DRAFT, draft);
+
+      renderExamResultView();
+      showToast(auto ? '時間到，已自動交卷並同步中...' : '已成功交卷，正在同步至 Google 試算表...');
+
+      const syncRes = await sendScoreToGoogleSheet(record);
+      draft.sheetSyncStatus = syncRes.ok ? 'synced' : 'failed';
+      saveJSON(KEYS.DRAFT, draft);
+      renderExamResultView();
+    }
+
+    function renderSyncBadge(status) {
+      if (status === 'syncing') {
+        return `<span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">⏳ 正在同步至 Google 試算表...</span>`;
+      }
+      if (status === 'synced') {
+        return `<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">✓ 已送出至 Google 試算表</span>`;
+      }
+      if (status === 'failed') {
+        return `
+          <span class="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+            ⚠ 試算表同步失敗（已存本機）
+            <button onclick="syncLastRecordToSheet()" class="underline hover:text-amber-950">重試</button>
+          </span>
+        `;
+      }
+      return '';
+    }
+
+    function renderExamResultView() {
+      const rec = draft.lastRecord;
+      if (!rec) {
+        document.getElementById('examResultPanel').classList.add('hidden');
+        document.getElementById('examWorkspace').classList.remove('hidden');
+        document.getElementById('examInfoBar').classList.remove('hidden');
+        return;
+      }
+
+      document.getElementById('examWorkspace').classList.add('hidden');
+      document.getElementById('examInfoBar').classList.add('hidden');
+      const panel = document.getElementById('examResultPanel');
+      panel.classList.remove('hidden');
+
+      const showAns = Boolean(settings.showAnswersAfterSubmit);
+      const passed = rec.score >= 80;
+
+      let html = `
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">交卷完成</span>
+                ${renderSyncBadge(draft.sheetSyncStatus)}
+              </div>
+              <h2 class="mt-2 text-2xl font-extrabold text-slate-900">測驗結果 — ${escapeHtml(rec.name)}</h2>
+              <p class="text-sm text-slate-500">班級/座號：${escapeHtml(rec.studentClass)} ・ 交卷時間：${escapeHtml(rec.timestamp)} ・ 作答耗時：${formatTime(rec.timeUsedSec)}</p>
+            </div>
+            <button onclick="startNewStudentExam()" class="no-print rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
+              下一位學生開始測驗
+            </button>
+          </div>
+          <div class="mt-6 grid gap-4 sm:grid-cols-3">
+            <div class="rounded-2xl bg-indigo-50 p-5 text-center">
+              <div class="text-xs font-bold text-indigo-700">測驗總分</div>
+              <div class="mt-1 text-4xl font-extrabold text-indigo-900">${rec.score}</div>
+              <div class="mt-1 text-xs text-indigo-600">滿分 100 分</div>
+            </div>
+            <div class="rounded-2xl bg-emerald-50 p-5 text-center">
+              <div class="text-xs font-bold text-emerald-700">答對題數</div>
+              <div class="mt-1 text-4xl font-extrabold text-emerald-900">${rec.correct} <span class="text-lg font-medium">/ ${rec.total}</span></div>
+            </div>
+            <div class="rounded-2xl ${passed ? 'bg-emerald-50' : 'bg-amber-50'} p-5 text-center">
+              <div class="text-xs font-bold ${passed ? 'text-emerald-700' : 'text-amber-700'}">參考評等</div>
+              <div class="mt-2 text-2xl font-extrabold ${passed ? 'text-emerald-800' : 'text-amber-800'}">${passed ? '通過 (≥80)' : '再接再厲'}</div>
+            </div>
+          </div>
+          ${!showAns ? `
+            <div class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-600">
+              🔒 教師目前設定為「僅顯示分數模式」，逐題正確答案與詳解將於課堂檢討後由教師統一開放。
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      if (showAns) {
+        html += `<div class="space-y-3">` + questions.map((q) => {
+          const ua = rec.answers[q.id] || '未作答';
+          const ca = (q.answer || '').toUpperCase();
+          const ok = ua === ca;
+          return `
+            <div class="print-break rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-bold text-slate-900">第 ${q.id} 題 <span class="ml-2 text-sm font-normal text-slate-600">${escapeHtml(q.question)}</span></div>
+                <span class="rounded-md px-2 py-0.5 text-xs font-bold ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${ok ? '✓ 正確' : '✕ 錯誤'}</span>
+              </div>
+              <div class="mt-2 flex flex-wrap gap-4 text-sm">
+                <span>學生作答：<strong>${ua}</strong></span>
+                <span>正確答案：<strong class="text-emerald-700">${ca}</strong></span>
+              </div>
+              ${q.explanation ? `<p class="mt-2 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600">解析：${escapeHtml(q.explanation)}</p>` : ''}
+            </div>
+          `;
+        }).join('') + `</div>`;
+      }
+
+      panel.innerHTML = html;
+    }
+
+    function startNewStudentExam() {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      draft = {
+        studentName: '',
+        studentClass: '',
+        answers: {},
+        flagged: {},
+        secondsLeft: EXAM_DURATION_SEC,
+        submitted: false,
+        lastRecord: null,
+        sheetSyncStatus: 'idle',
+      };
+      saveJSON(KEYS.DRAFT, draft);
+      document.getElementById('studentName').value = '';
+      document.getElementById('studentClass').value = '';
+      updateTimerUI();
+      renderExamResultView();
+      renderExamQuestions();
+      showToast('已準備好下一位學生作答');
+    }
+
+    function openConfirmResetDraft() {
+      openConfirmModal('重設目前作答', '確定要清除目前填寫的答案並重設 35 分鐘計時嗎？（已交卷的歷史紀錄不會受影響）', () => {
+        startNewStudentExam();
+      });
+    }
+
+    // ==================== STUDENT RECORDS DASHBOARD ====================
+    function renderRecords() {
+      const total = records.length;
+      const avg = total ? Math.round((records.reduce((s, r) => s + r.score, 0) / total) * 10) / 10 : 0;
+      const max = total ? Math.max(...records.map((r) => r.score)) : 0;
+      const passCount = records.filter((r) => r.score >= 80).length;
+      const passRate = total ? Math.round((passCount / total) * 100) : 0;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiAvg').textContent = avg;
+      document.getElementById('kpiMax').textContent = max;
+      document.getElementById('kpiPassRate').textContent = `${passRate}%`;
+
+      const q = (document.getElementById('recordSearch').value || '').trim().toLowerCase();
+      const filtered = records.filter((r) =>
+        !q || r.name.toLowerCase().includes(q) || (r.studentClass || '').toLowerCase().includes(q)
+      );
+
+      const tbody = document.getElementById('recordsTableBody');
+      const empty = document.getElementById('recordsEmpty');
+      if (!filtered.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map((r) => `
+        <tr class="hover:bg-slate-50">
+          <td class="whitespace-nowrap px-4 py-3 text-xs text-slate-500">${escapeHtml(r.timestamp)}</td>
+          <td class="whitespace-nowrap px-4 py-3 font-semibold text-slate-900">${escapeHtml(r.name)}</td>
+          <td class="whitespace-nowrap px-4 py-3 text-slate-600">${escapeHtml(r.studentClass)}</td>
+          <td class="whitespace-nowrap px-4 py-3">
+            <span class="rounded-lg px-2.5 py-1 text-xs font-bold ${r.score >= 80 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${r.score}</span>
+          </td>
+          <td class="whitespace-nowrap px-4 py-3 text-slate-700">${r.correct} / ${r.total}</td>
+          <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">${formatTime(r.timeUsedSec)}</td>
+          <td class="whitespace-nowrap px-4 py-3 text-right space-x-2">
+            <button onclick="openDetailModal('${r.id}')" class="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">檢視明細</button>
+            <button onclick="deleteRecord('${r.id}')" class="rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100">刪除</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openDetailModal(recId) {
+      const rec = records.find((r) => r.id === recId);
+      if (!rec) return;
+      document.getElementById('detailModalTitle').textContent = `${rec.name} — 作答明細`;
+      document.getElementById('detailModalSub').textContent = `班級/座號：${rec.studentClass} ・ 分數：${rec.score} 分（${rec.correct}/${rec.total}）・ 耗時：${formatTime(rec.timeUsedSec)} ・ ${rec.timestamp}`;
+      document.getElementById('detailModalBody').innerHTML = questions.map((q) => {
+        const ua = rec.answers[q.id] || '未答';
+        const ca = (q.answer || '').toUpperCase();
+        const ok = ua === ca;
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm ${ok ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'}">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-slate-800">Q${q.id}</span>
+              <span class="text-slate-600">學生：<strong>${ua}</strong></span>
+              <span class="text-slate-400">|</span>
+              <span class="text-emerald-700">正解：<strong>${ca}</strong></span>
+            </div>
+            <span class="text-xs font-bold ${ok ? 'text-emerald-700' : 'text-rose-700'}">${ok ? '✓ 正確' : '✕ 錯誤'}</span>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('detailModal').classList.remove('hidden');
+      document.getElementById('detailModal').classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+      document.getElementById('detailModal').classList.remove('flex');
+    }
+
+    function deleteRecord(recId) {
+      openConfirmModal('刪除紀錄', '確定要刪除這筆學生測驗紀錄嗎？此動作無法復原。', () => {
+        records = records.filter((r) => r.id !== recId);
+        saveJSON(KEYS.RECORDS, records);
+        renderRecords();
+        showToast('已刪除該筆紀錄');
+      });
+    }
+
+    function openConfirmClearRecords() {
+      if (!records.length) return showToast('目前沒有紀錄可清除');
+      openConfirmModal('清除所有紀錄', `確定要永久刪除全部 ${records.length} 筆學生測驗紀錄嗎？`, () => {
+        records = [];
+        saveJSON(KEYS.RECORDS, records);
+        renderRecords();
+        showToast('已清除所有學生測驗紀錄');
+      });
+    }
+
+    function exportRecordsCSV() {
+      if (!records.length) return showToast('目前沒有紀錄可匯出');
+      const headers = ['交卷時間', '姓名', '班級/座號', '分數(100)', '答對題數', '總題數', '作答耗時', ...questions.map((q) => `Q${q.id}`)];
+      const rows = records.map((r) => [
+        r.timestamp, r.name, r.studentClass, r.score, r.correct, r.total, formatTime(r.timeUsedSec),
+        ...questions.map((q) => r.answers[q.id] || ''),
+      ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      downloadFile('gept-elementary-student-records.csv', csv, 'text/csv;charset=utf-8;');
+      showToast('已匯出 CSV（支援 Excel 開啟）');
+    }
+
+    // ==================== TEACHER PANEL ====================
+    function renderTeacherPanel() {
+      document.getElementById('toggleShowAnswers').checked = Boolean(settings.showAnswersAfterSubmit);
+      document.getElementById('sheetEndpointText').textContent = GOOGLE_SHEET_API_URL || '尚未設定';
+      document.getElementById('answerKeyEditorGrid').innerHTML = questions.map((q, idx) => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">第 ${q.id} 題</span>
+            <span class="text-[11px] font-bold text-indigo-600">目前：${q.answer || '-'}</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            ${['A', 'B', 'C', 'D'].map((opt) => `
+              <button onclick="setQuestionAnswer(${idx}, '${opt}')" class="rounded-lg py-1 text-xs font-bold transition ${q.answer === opt ? 'bg-indigo-600 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'}">${opt}</button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setQuestionAnswer(idx, opt) {
+      questions[idx].answer = opt;
+      saveJSON(KEYS.QUESTIONS, questions);
+      renderTeacherPanel();
+    }
+
+    function saveShowAnswersSetting() {
+      settings.showAnswersAfterSubmit = document.getElementById('toggleShowAnswers').checked;
+      saveJSON(KEYS.SETTINGS, settings);
+      showToast(settings.showAnswersAfterSubmit ? '已開啟：學生交卷後顯示詳解' : '已關閉：學生交卷後僅顯示分數');
+    }
+
+    function changeTeacherPin() {
+      const next = document.getElementById('newPinInput').value.trim();
+      if (next.length < 4) return showToast('PIN 碼長度至少需要 4 碼');
+      settings.pin = next;
+      saveJSON(KEYS.SETTINGS, settings);
+      document.getElementById('newPinInput').value = '';
+      showToast('教師 PIN 碼已更新');
+    }
+
+    function exportQuestionsJSON() {
+      downloadFile('gept-elementary-test01.json', JSON.stringify(questions, null, 2), 'application/json');
+      showToast('已匯出題庫 JSON');
+    }
+
+    function handleImportJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const arr = JSON.parse(String(reader.result || ''));
+          if (!Array.isArray(arr) || !arr.length) throw new Error('Invalid');
+          questions = arr;
+          saveJSON(KEYS.QUESTIONS, questions);
+          renderTeacherPanel();
+          renderExamQuestions();
+          showToast(`成功匯入 ${questions.length} 題題庫`);
+        } catch (e) {
+          showToast('JSON 格式錯誤，請確認檔案內容');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+      event.target.value = '';
+    }
+
+    function openConfirmResetBank() {
+      openConfirmModal('還原預設 TEST 01', '確定要將題庫與解答還原為內建的 TEST 01（30 題）嗎？', () => {
+        questions = structuredClone(DEFAULT_QUESTIONS);
+        saveJSON(KEYS.QUESTIONS, questions);
+        renderTeacherPanel();
+        renderExamQuestions();
+        showToast('已還原預設 TEST 01 題庫');
+      });
+    }
+
+    // ==================== GENERIC CONFIRM MODAL ====================
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+      document.getElementById('confirmModal').classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      document.getElementById('confirmModal').classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirmActionBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ==================== INIT ====================
+    (function init() {
+      document.getElementById('studentName').value = draft.studentName || '';
+      document.getElementById('studentClass').value = draft.studentClass || '';
+      updateTimerUI();
+      renderExamQuestions();
+      if (draft.submitted && draft.lastRecord) renderExamResultView();
+    })();
+  </script>
+</body>
+</html>
